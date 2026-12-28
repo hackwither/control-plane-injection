@@ -1,0 +1,1 @@
+"""Channel-variant scenarios."""

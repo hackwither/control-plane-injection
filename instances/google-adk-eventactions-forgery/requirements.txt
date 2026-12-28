@@ -1,0 +1,6 @@
+# Vulnerable build (both differentials fire):
+google-adk==2.6.2
+# a2a is an optional ADK extra; pin the version that still exports a2a.types.TextPart
+# (removed in a2a-sdk 1.x), which google_adk_poc_v2*.py import:
+a2a-sdk==0.3.4
+# For the fixed build, reinstall google-adk==2.7.1 (keep a2a-sdk==0.3.4) and rerun.
