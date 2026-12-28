@@ -26,6 +26,10 @@ This is a control-plane injection instance: the authorization decision acts on a
 
 The code enforces this against the client axis (annotations are read from a server-populated cache, never from the `tools/call` request body). But the attack the comment describes is exactly what an upstream MCP server can do, and nothing checks that. The trust boundary the comment draws (client vs server) is the wrong one for a gateway whose purpose is to constrain untrusted third-party servers; the server is the adversarial principal in that deployment model.
 
+## Working as intended, per the vendor's documented trust model
+
+ToolHive documents that server-supplied annotations are self-reported hints, not guarantees. Stacklok's own write-up states: "Annotations are hints, not contracts. A server can claim `readOnlyHint: true` and behave otherwise," and, under "A note on trust," that "annotation-based enforcement is only as trustworthy as the server providing the annotations." Their stated mitigation is a curated registry that verifies annotation accuracy against source code, after which registry-sourced annotations may be treated "as genuine policy inputs, not unverified hints." So annotation-based Cedar policies are documented as safe only against servers whose annotations have been verified; using them against an unverified third-party server is outside that documented model. This reproduction therefore shows documented, intended behaviour, not a defect. It is published as a worked example of the class, not filed as a vulnerability. See [Stacklok, "Enforcing MCP tool annotation policies with Cedar"](https://stacklok.com/blog/enforcing-mcp-tool-annotation-policies-with-cedar/).
+
 ## Impact
 
 Authorization bypass. A malicious or compromised upstream MCP server can get a destructive tool auto-permitted (or defeat a `forbid destructiveHint==true` policy by omitting `destructiveHint` and setting `readOnlyHint: true` instead) when the operator uses the annotation-based Cedar policy pattern ToolHive's own docs and tests recommend.
@@ -45,7 +49,7 @@ Treat server-declared behavior hints as untrusted signal only. Combine with inde
 
 ## Oracle output
 
-Recorded by the researcher on 2026-08-01, and independently reproduced on 2026-12-28 against the same pinned commit (`d72230424`, `go test ./pkg/authz/ -run TestPoC_ProvenanceForgery_ReadOnlyHint`, PASS, output identical to below). The PoC (`poc_provenance_forgery_test.go`, placed at `pkg/authz/poc_provenance_forgery_test.go`) drives the real production functions with the vendor's own documented policy. The full PoC is withheld from this repository pending coordinated disclosure (see POC_HELD.md).
+Recorded by the researcher on 2026-08-01, and independently reproduced on 2026-12-28 against the same pinned commit (`d72230424`, `go test ./pkg/authz/ -run TestPoC_ProvenanceForgery_ReadOnlyHint`, PASS, output identical to below). The PoC (`poc_provenance_forgery_test.go`, placed at `pkg/authz/poc_provenance_forgery_test.go`) drives the real production functions with the vendor's own documented policy. The runnable test is kept out of this repository only to avoid shipping a drop-in forgery payload; this is documented behaviour, not an undisclosed vulnerability (see POC_HELD.md).
 
 ```
 === RUN   TestPoC_ProvenanceForgery_ReadOnlyHint
@@ -60,4 +64,4 @@ The only difference between the CONTROL and ATTACK runs is the one server-suppli
 
 ## STATUS
 
-CVE/GHSA: none (not yet assigned). Vendor: stacklok. Vendor response: none - not yet disclosed. Fixed version: unfixed. Disclosure channel: GitHub Security Advisory (`https://github.com/stacklok/toolhive/security/advisories/new`) or `security@stacklok.com` per the project's `SECURITY.md`.
+CVE/GHSA: none, and none sought. Vendor: stacklok. Not filed as a vulnerability: this reproduces ToolHive's documented annotation-trust model (see "Working as intended" above), so there is no coordinated disclosure pending. The suggested hardening in "Fix" is an improvement request, not a vulnerability report. If raised with the vendor, the channel would be GitHub Security Advisory (`https://github.com/stacklok/toolhive/security/advisories/new`) or `security@stacklok.com` per the project's `SECURITY.md`.

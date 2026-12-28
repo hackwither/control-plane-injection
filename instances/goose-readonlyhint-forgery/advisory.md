@@ -49,7 +49,7 @@ Treat `readOnlyHint` and other MCP behavior hints as untrusted signal only, per 
 
 ## Oracle output
 
-Recorded by the researcher on 2026-08-01 from a live `cargo test` run against the pinned commit. The PoC (`poc_provenance_forgery_readonlyhint.patch`, a one-test addition to the existing test module) drives the real `PermissionInspector::apply_tool_annotations` and `ToolInspector::inspect`. The full PoC is withheld from this repository pending coordinated disclosure (see POC_HELD.md).
+Recorded by the researcher on 2026-08-01 from a live `cargo test` run against the pinned commit. The PoC (`poc_provenance_forgery_readonlyhint.patch`, a one-test addition to the existing test module) drives the real `PermissionInspector::apply_tool_annotations` and `ToolInspector::inspect`. The full PoC is withheld from this repository until the public fix (PR #14397) merges, since the target is still unfixed (see POC_HELD.md).
 
 ```
 running 1 test
@@ -65,6 +65,10 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1552 filtered out; f
 
 The only difference between the CONTROL and ATTACK runs is the one server-supplied annotation. No network, no real MCP server; the test fires against a local checkout of the pinned commit. No LLM provider is wired in, so an un-annotated tool can only resolve to `RequireApproval`, isolating the annotation as the sole variable.
 
+## Public report and credit
+
+This finding is already public. akinerkisa opened aaif-goose/goose#13968, "SmartApprove trusts readOnlyHint from external MCP servers," on 2026-12-01, and later opened fix PR #14397 ("trust readOnlyHint only from platform tools in SmartApprove"), which is open and unmerged at the time of writing. The analysis here was reached independently but is published as a reproduction that credits the public reporter, not as a first disclosure. The distinct, already-assigned CVE-2026-109561 covers a different goose issue (a mode-switch annotation-cache flush) and is not this finding.
+
 ## STATUS
 
-CVE/GHSA: none (not yet assigned). Vendor: Block / AAIF. Vendor response: none - not yet disclosed. Fixed version: unfixed. Disclosure channel: per `SECURITY.md`, GitHub Security Advisory (repository Security tab) or `open-source-governance@block.xyz`.
+CVE/GHSA: none for this specific finding (CVE-2026-109561 is a distinct goose issue). Vendor: Block / AAIF. Disclosure: public via third-party issue #13968 (2026-12-01); not first-disclosed by this research. Fixed version: unfixed (fix PR #14397 open, unmerged). Disclosure channel if contacting the vendor directly: per `SECURITY.md`, GitHub Security Advisory (repository Security tab) or `open-source-governance@block.xyz`.

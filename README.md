@@ -2,7 +2,7 @@
 
 Bandana Kaur (hackwither), APIsec Labs
 
-Writeup: https://labs.apisec.ai/research/control-plane-injection-multi-agent-systems
+Writeup: https://labs.apisec.ai/research/articles/control-plane-injection-multi-agent-systems/
 
 ![writeup](https://img.shields.io/badge/writeup-APIsec%20Labs-1f6feb) ![no LLM in the loop](https://img.shields.io/badge/LLM%20required-no-informational)
 
@@ -43,7 +43,7 @@ Each instance is a separate repo or advisory folder with its own verified PoC. V
 | --- | --- | --- | --- | --- | --- |
 | Microsoft Agent Framework (FIDES) | agent-framework-core 1.11.0 | `security_label` | trust verdict minted from guarded data | MSRC 126767, Defense-in-Depth, no CVE | 2026-12-28 |
 | Google ADK | 2.6.2 (fixed 2.7.x) | `EventActions` (transfer_to_agent, state_delta, rewind) | control-flow hijack, state write, history erase | Google VRP, closed duplicate, fixed | 2026-12-28 (vuln and fixed) |
-| stacklok toolhive | v0.41.0 (hint path present through v0.82.0) | MCP `readOnlyHint` | Cedar authorization deny to allow | documented honest-backend assumption; not filed | 2026-12-28 |
+| stacklok toolhive | v0.41.0 (hint path present through v0.82.0) | MCP `readOnlyHint` | Cedar authorization deny to allow | reproduces vendor-documented annotation-trust model; not a vulnerability, not filed | 2026-12-28 |
 | Microsoft AutoGen | autogen-agentchat / autogen-core 0.7.5 | `TERMINATE` text, self-reported `models_usage` | run ended before review; token cap evaded or tripped | working as intended; no CVE; knob off by default | 2026-12-28 |
 | LangGraph | 1.2.9 | `Command(goto=...)`, `Command(update={approved})` | route to finance skipping approval; forged approval | working as intended; no CVE; app-layer fix | 2026-12-28 |
 
@@ -116,7 +116,7 @@ Every target here is an in-memory toy. Use the techniques only against systems y
 
 ## References and prior work
 
-Control-plane injection reaches control-flow hijacking without an LLM in the loop; the related ICLR 2026 work gets there by feeding an agent poisoned content and letting its model carry the instruction onward. The second scenario mirrors Broken Function Level Authorization from API security: the caller is an agent, the function is a control-plane action, and the framework does not check who is allowed to do what.
+Control-plane injection reaches control-flow hijacking without an LLM in the loop; the related content-driven work gets there by feeding an agent poisoned content and letting its model carry the instruction onward. The closest neighbour is Triedman et al. [8], who hijack control and communication across multi-agent frameworks through adversarial content; Jha et al. [6] then study defenses against that route. Control-plane injection removes the model from the path entirely: a peer forges the control field directly. The direct-forgery scenario mirrors Broken Function Level Authorization from API security: the caller is an agent, the function is a control-plane action, and the framework does not check who is allowed to do what.
 
 - [1] Invariant Labs, "MCP Security Notification: Tool Poisoning Attacks," April 2025. https://invariantlabs.ai/blog/mcp-security-notification
 - [2] X. Li et al., "A First Look at the Security Issues in the Model Context Protocol Ecosystem," arXiv:2510.16558, Oct. 2025. https://arxiv.org/html/2510.16558v1
@@ -125,6 +125,7 @@ Control-plane injection reaches control-flow hijacking without an LLM in the loo
 - [5] Palo Alto Networks Unit 42, "Agent Session Smuggling." https://unit42.paloaltonetworks.com/agent-session-smuggling/
 - [6] R. Jha et al., "Breaking and Fixing Defenses Against Control-Flow Hijacking in Multi-Agent Systems," arXiv:2510.17276, ICLR 2026. https://arxiv.org/abs/2510.17276
 - [7] APIsec Research Labs, "Hijacking Google ADK with Malicious A2A Peers." https://labs.apisec.ai/research/articles/hijacking-google-adk-malicious-a2a-peers/
+- [8] H. Triedman, R. Jha, V. Shmatikov, "Multi-Agent Systems Execute Arbitrary Malicious Code," arXiv:2503.12188, Mar. 2025 (rev. Sep. 2025). https://arxiv.org/abs/2503.12188
 - MCP specification, Tools (2025-06-18 and 2026-07-28): clients MUST treat tool annotations as untrusted unless they come from trusted servers.
 
 ## License
