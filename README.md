@@ -44,6 +44,8 @@ Each instance is a separate repo or advisory folder with its own verified PoC. V
 | Microsoft Agent Framework (FIDES) | agent-framework-core 1.11.0 | `security_label` | trust verdict minted from guarded data | MSRC 126767, Defense-in-Depth, no CVE | 2026-12-28 |
 | Google ADK | 2.6.2 (fixed 2.7.x) | `EventActions` (transfer_to_agent, state_delta, rewind) | control-flow hijack, state write, history erase | Google VRP, closed duplicate, fixed | 2026-12-28 (vuln and fixed) |
 | stacklok toolhive | v0.41.0 (hint path present through v0.82.0) | MCP `readOnlyHint` | Cedar authorization deny to allow | documented honest-backend assumption; not filed | 2026-12-28 |
+| Microsoft AutoGen | autogen-agentchat / autogen-core 0.7.5 | `TERMINATE` text, self-reported `models_usage` | run ended before review; token cap evaded or tripped | working as intended; no CVE; knob off by default | 2026-12-28 |
+| LangGraph | 1.2.9 | `Command(goto=...)`, `Command(update={approved})` | route to finance skipping approval; forged approval | working as intended; no CVE; app-layer fix | 2026-12-28 |
 
 See [instances/](instances/) for the verified real-world cases. Companion repo: [fides-label-forgery](https://github.com/hackwither/fides-label-forgery), the flagship FIDES instance.
 
@@ -81,7 +83,16 @@ Full per-channel oracle output is in [docs below](#oracle-output).
 
 ## Mitigation
 
-Bind every control-plane field to an authenticated issuer and honor it only when the issuer is the trusted control plane. In the toy this is `mode="patched"`: a peer-issued terminate, route, budget, or state write is rejected, and the legitimate framework-issued field is still honored. The fix assumes the framework or an authenticated transport assigns the issuer; `orchestrator/orchestrator.py` states this.
+Schema validation and signature checks do not help: the message is well-formed and a signature proves who sent a message, not what its issuer was entitled to ask for. A prompt firewall does not help either, because the attack is not at the prompt layer. The fix is issuer-to-action authorization binding:
+
+- Bind at the point of use. Before acting on a control field, confirm its issuer is entitled to grant that action for this run, not merely that the message is valid or signed.
+- Scope every control-plane action to its issuer. Where a framework lets you say who may terminate, route, or escalate, say it. The knob is often present and off by default.
+- Prefer capabilities over field allowlists. An allowlist needs a new entry for every field forever; a scoped capability states what its holder may do.
+- Gate on the issuer, never on position or count. "The right node issued it" and "enough approvals arrived" are both claims any peer can self-assert.
+
+In the toy this is `mode="patched"`: a peer-issued terminate, route, budget, or state write is rejected while the legitimate framework-issued field is still honored. The fix assumes the framework or an authenticated transport assigns the issuer; `orchestrator/orchestrator.py` states this.
+
+The real-framework instances enforce the same binding mostly at the application layer. Where a framework exposes a built-in knob (AutoGen's `TextMentionTermination(sources=["monitor"])`) note that it gates on a self-asserted `message.source`: it narrows the attack but is not authenticated issuer binding, since agent code can set its own source (and in autogen-agentchat 0.7.5 the `sources` filter is also dropped on component serialization). LangGraph routing and the AutoGen token meter are enforced by application wrappers in those PoCs, not by a framework option. Each instance README states exactly what is real framework code and what is a toy repair.
 
 ## Disclosure
 
@@ -98,16 +109,23 @@ Every target here is an in-memory toy. Use the techniques only against systems y
   author       = {Bandana Kaur},
   title        = {Control-Plane Injection: forging the fields that steer a multi-agent system},
   year         = {2026},
-  howpublished = {\url{https://labs.apisec.ai/research/control-plane-injection-multi-agent-systems}},
+  howpublished = {\url{https://labs.apisec.ai/research/articles/control-plane-injection-multi-agent-systems/}},
   note         = {APIsec Labs. Accessed 2026-12-28.}
 }
 ```
 
 ## References and prior work
 
+Control-plane injection reaches control-flow hijacking without an LLM in the loop; the related ICLR 2026 work gets there by feeding an agent poisoned content and letting its model carry the instruction onward. The second scenario mirrors Broken Function Level Authorization from API security: the caller is an agent, the function is a control-plane action, and the framework does not check who is allowed to do what.
+
+- [1] Invariant Labs, "MCP Security Notification: Tool Poisoning Attacks," April 2025. https://invariantlabs.ai/blog/mcp-security-notification
+- [2] X. Li et al., "A First Look at the Security Issues in the Model Context Protocol Ecosystem," arXiv:2510.16558, Oct. 2025. https://arxiv.org/html/2510.16558v1
+- [3] OWASP GenAI Security Project, "ASI07: Insecure Inter-Agent Communication." https://genai.owasp.org/ai-risk/asi07-insecure-inter-agent-communication/
+- [4] Cloud Security Alliance, "AI Agent Lethal Trifecta Capability Security." https://labs.cloudsecurityalliance.org/research/csa-research-note-ai-agent-lethal-trifecta-capability-securi
+- [5] Palo Alto Networks Unit 42, "Agent Session Smuggling." https://unit42.paloaltonetworks.com/agent-session-smuggling/
+- [6] R. Jha et al., "Breaking and Fixing Defenses Against Control-Flow Hijacking in Multi-Agent Systems," arXiv:2510.17276, ICLR 2026. https://arxiv.org/abs/2510.17276
+- [7] APIsec Research Labs, "Hijacking Google ADK with Malicious A2A Peers." https://labs.apisec.ai/research/articles/hijacking-google-adk-malicious-a2a-peers/
 - MCP specification, Tools (2025-06-18 and 2026-07-28): clients MUST treat tool annotations as untrusted unless they come from trusted servers.
-- The FIDES design assumes tools label their outputs correctly; the fides-label-forgery instance shows that assumption violated.
-- Related public work on untrusted MCP servers and tool metadata (tool poisoning, rug pulls) addresses tool descriptions and prompts; control-plane injection concerns the structured control fields the framework acts on directly.
 
 ## License
 
