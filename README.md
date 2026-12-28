@@ -129,7 +129,7 @@ Control-plane injection reaches control-flow hijacking without an LLM in the loo
 
 ## License
 
-No license file is included yet. Add one (MIT or Apache-2.0) before publishing.
+MIT. See [LICENSE](LICENSE).
 
 ## Oracle output
 
